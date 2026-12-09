@@ -1,0 +1,30 @@
+name: Lint
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    container: ruby:4.0.2-bookworm
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install
+        shell: bash
+        run: |
+          apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq libxml2-dev libcurl4 curl git >/dev/null && bundle config set without 'production' && bundle install --jobs 4 --quiet
+      - name: Standard
+        shell: bash
+        run: |
+          bundle exec standardrb --no-fix
+      - name: RuboCop
+        shell: bash
+        run: |
+          bundle exec rubocop
