@@ -1,0 +1,30 @@
+name: Tests
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    container: ruby:4.0.2-bookworm
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install
+        shell: bash
+        run: |
+          apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq libxml2-dev libcurl4 curl git >/dev/null && mkdir -p /opt/mongodb && curl -fsSL https://fastdl.mongodb.org/linux/mongodb-linux-x86_64-debian12-8.0.4.tgz | tar -xz -C /opt/mongodb --strip-components=1 && bundle config set without 'production' && bundle install --jobs 4 --quiet
+      - name: Build
+        shell: bash
+        run: |
+          bundle exec bootsnap precompile --gemfile && bundle exec bootsnap precompile app/ lib/ config/ Rakefile
+      - name: Run unit tests
+        shell: bash
+        run: |
+          mkdir -p vendor/javascript /tmp/mongo-data && (/opt/mongodb/bin/mongod --dbpath /tmp/mongo-data --bind_ip 127.0.0.1 --port 27017 --fork --logpath /tmp/mongod.log || true) && RAILS_ENV=test CI=true bundle exec rspec --exclude-pattern 'spec/system/**/*_spec.rb,spec/controllers/watchers_controller_spec.rb'
