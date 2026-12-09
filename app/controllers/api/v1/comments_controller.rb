@@ -10,8 +10,12 @@ module Api
       FIELDS = ["_id", "err_id", "user_id", "body"].freeze
 
       def index
+        problem_id = params[:problem_id]
+        return head :bad_request unless problem_id.is_a?(String) && problem_id.match?(/\A[0-9a-fA-F]{24}\z/)
+
+        err_id = BSON::ObjectId.from_string(problem_id)
         results = benchmark("[api/v1/comments_controller/index] query time") do
-          Comment.where(err_id: params[:problem_id]).only(FIELDS).to_a
+          Comment.where(err_id: err_id).only(FIELDS).to_a
         end
 
         respond_to do |format|
