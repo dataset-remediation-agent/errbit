@@ -11,7 +11,10 @@ module Api
 
       def index
         results = benchmark("[api/v1/comments_controller/index] query time") do
-          Comment.where(err_id: params[:problem_id]).only(FIELDS).to_a
+          problem_id = params[:problem_id]
+          next [] unless problem_id.is_a?(String) && BSON::ObjectId.legal?(problem_id)
+
+          Comment.where(err_id: BSON::ObjectId.from_string(problem_id)).only(FIELDS).to_a
         end
 
         respond_to do |format|
