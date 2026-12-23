@@ -77,7 +77,12 @@ class ProblemsController < ApplicationController
       result = AirbrakeApi::V3::NoticeParser.new({}).attributes(parserUri)
       #CWE 601
       #SINK
-      redirect_to result, allow_other_host: true
+      configured_parser_uri = ENV["PARSER_URI"]
+      if configured_parser_uri.present? && result == configured_parser_uri
+        redirect_to configured_parser_uri, allow_other_host: true
+      else
+        redirect_to app_problem_path(app, problem), allow_other_host: false
+      end
     end
   end
 
