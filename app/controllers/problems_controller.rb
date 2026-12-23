@@ -8,7 +8,15 @@ class ProblemsController < ApplicationController
   ]
 
   expose(:app_scope) do
-    params[:app_id] ? App.where(_id: params[:app_id]) : App.all
+    app_id = params[:app_id]
+    case app_id
+    when nil
+      App.all
+    when String
+      App.where(_id: String.new(app_id))
+    else
+      raise ActionController::BadRequest, "app_id must be a string"
+    end
   end
 
   expose(:app) do
